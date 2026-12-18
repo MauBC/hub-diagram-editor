@@ -1,0 +1,34 @@
+<section class="association" aria-labelledby="association-heading">
+  <h2 id="association-heading"><svg lucideZap aria-hidden="true"></svg> Automatización asociada</h2>
+  @if (associatedId(); as id) {
+    <div class="current-association" aria-live="polite">
+      @if (current(); as item) { <strong>{{ item.name }}</strong> }
+      <code>{{ id }}</code>
+    </div>
+  } @else {
+    <p class="empty">Sin automatización asociada.</p>
+  }
+  <label for="automation-search">Buscar en el catálogo</label>
+  <input id="automation-search" #searchInput type="search" placeholder="Nombre, código o área"
+    [value]="query()" (input)="search(searchInput.value)">
+  <label for="automation-choice">Automatización</label>
+  <select id="automation-choice" #choice [disabled]="loading() || !matches().length"
+    [value]="draftId()" (change)="draftId.set(choice.value)">
+    <option value="">{{ loading() ? 'Cargando…' : 'Seleccionar' }}</option>
+    @for (item of matches(); track item.id) {
+      <option [value]="item.id">{{ item.name }}</option>
+    }
+  </select>
+  @if (searchError()) {
+    <p role="alert">El catálogo no está disponible.</p>
+  } @else if (!loading() && !matches().length) {
+    <p role="status">No hay automatizaciones que coincidan.</p>
+  }
+  <div class="actions">
+    <button type="button" class="confirm" [disabled]="loading() || !draftId() || draftId() === associatedId()"
+      (click)="apply(draftId())">{{ associatedId() ? 'Confirmar cambio' : 'Asociar' }}</button>
+    @if (associatedId()) {
+      <button type="button" class="remove" (click)="apply(undefined)">Quitar asociación</button>
+    }
+  </div>
+</section>

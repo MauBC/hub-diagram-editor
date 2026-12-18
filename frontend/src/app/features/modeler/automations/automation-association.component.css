@@ -1,0 +1,31 @@
+.association { padding: 13px; border-bottom: 1px solid var(--line); background: #f7fbfa; font-size: 12px; }
+h2 { display: flex; gap: 6px; align-items: center; margin: 0 0 9px; font-size: 13px; }
+h2 svg { width: 15px; height: 15px; color: var(--teal); }
+p { margin: 0 0 10px; color: var(--muted); line-height: 1.4; }
+[role="alert"], [role="status"] { margin: 6px 0 0; }
+.current-association {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 9px;
+  padding: 7px 9px;
+  border: 1px solid #d3e7e0;
+  border-radius: 6px;
+  background: white;
+}
+.current-association code { color: #226553; overflow-wrap: anywhere; font-size: 11px; }
+label { display: block; margin: 6px 0 3px; font-weight: 650; }
+input, select {
+  width: 100%;
+  border: 1px solid #ccd9df;
+  border-radius: 6px;
+  min-height: 32px;
+  padding: 4px 7px;
+  color: var(--ink);
+  background: white;
+  font: inherit;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.actions button { min-height: 30px; padding: 4px 7px; border: 1px solid transparent; border-radius: 5px; font-weight: 650; }
+.confirm { background: var(--teal); color: white; }
+.remove { background: transparent; color: #8b3836; }
+.remove:hover { background: #fff1f1; }

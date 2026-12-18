@@ -1,0 +1,16 @@
+Modelos/
+test-data/private/
+/reports/
+*.[bB][pP][mM]
+*.[bB][pP][mM][nN]
+!/tests/fixtures/*.bpmn
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+node_modules/
+dist/
+.angular/
+__pycache__/
+*.py[cod]

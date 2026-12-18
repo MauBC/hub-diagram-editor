@@ -1,0 +1,242 @@
+<div class="app-shell" (dragenter)="dragEnter($event)" (dragover)="dragOver($event)"
+     (dragleave)="dragLeave()" (drop)="drop($event)">
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-icon"><svg lucideWorkflow aria-hidden="true"></svg></span>
+      <span>AutomationHub<span class="brand-suffix">-TEST</span></span>
+    </div>
+    <span class="masthead-divider"></span>
+    <span class="workspace-name">Modelador de procesos</span>
+    <div class="masthead-end">
+      <span class="local-state"><span class="status-dot"></span> Entorno local</span>
+      <button type="button" class="help-button" aria-label="Ayuda" (click)="showHelp.set(!showHelp())">
+        <svg lucideCircleHelp aria-hidden="true"></svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="toolbar" aria-label="Acciones del documento">
+    <div class="button-group" [hidden]="viewOnly()">
+      <button class="action" type="button" (click)="newDiagram()" [disabled]="busy()">
+        <svg lucideFilePlus aria-hidden="true"></svg> Nuevo
+      </button>
+      <button class="action" type="button" (click)="picker.click()" [disabled]="busy()">
+        <svg lucideUpload aria-hidden="true"></svg> Importar
+      </button>
+      <input #picker type="file" accept=".bpmn,.bpm" hidden aria-label="Archivo BPMN" (change)="pick(picker)">
+    </div>
+    <div class="button-group divided" [hidden]="viewOnly()">
+      <button class="icon-button" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"
+              [disabled]="busy() || !canUndo()" (click)="history('undo')"><svg lucideUndo2></svg></button>
+      <button class="icon-button" type="button" title="Rehacer (Ctrl+Y)" aria-label="Rehacer"
+              [disabled]="busy() || !canRedo()" (click)="history('redo')"><svg lucideRedo2></svg></button>
+      <button class="icon-button" type="button" title="Eliminar selección" aria-label="Eliminar selección"
+              [disabled]="busy() || !selection().length" (click)="remove()"><svg lucideTrash2></svg></button>
+    </div>
+    <div class="mode-switch" role="group" aria-label="Modo del diagrama">
+      <button type="button" [attr.aria-pressed]="!viewOnly()" [disabled]="busy() || !ready()"
+        (click)="switchMode('edit')"><svg lucidePencil aria-hidden="true"></svg> Modo edición</button>
+      <button type="button" [attr.aria-pressed]="viewOnly()" [disabled]="busy() || !ready()"
+        (click)="switchMode('view')"><svg lucideEye aria-hidden="true"></svg> Modo vista</button>
+    </div>
+    <div class="toolbar-end button-group" [hidden]="viewOnly()">
+      <button class="action quiet" type="button" (click)="validate()" [disabled]="busy() || !ready()">
+        <svg lucideListChecks aria-hidden="true"></svg> Comprobar
+      </button>
+      <button class="action" type="button" (click)="export('svg')" [disabled]="busy() || !ready()">
+        <svg lucideImage aria-hidden="true"></svg> SVG
+      </button>
+      <button class="action primary" type="button" (click)="export('bpmn')" [disabled]="busy() || !ready()">
+        <svg lucideDownload aria-hidden="true"></svg> Exportar BPMN
+      </button>
+    </div>
+  </nav>
+
+  <main class="workspace" [class.view-mode]="viewOnly()" [attr.aria-busy]="busy()">
+    <aside class="palette pane" aria-label="Elementos BPMN" [hidden]="viewOnly()">
+      <div class="pane-heading">
+        <h2>Elementos BPMN</h2>
+        <p>Elige un elemento y colócalo en el lienzo.</p>
+      </div>
+      <div class="palette-body">
+        @for (group of palette; track group.name) {
+          <section class="palette-group">
+            <h3>{{ group.name }}</h3>
+            <div class="tile-grid">
+              @for (entry of group.entries; track entry.type) {
+                <button type="button" class="tile" [disabled]="busy() || !ready()"
+                  [class.active]="entry === connectMode()" (click)="usePalette(entry, $event)">
+                  <i [class]="'bpmn-icon-' + entry.icon" aria-hidden="true"></i>
+                  <span>{{ entry.label }}</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    </aside>
+
+    <section class="diagram pane" aria-labelledby="document-title">
+      <header class="document-header">
+        <span class="document-icon"><svg lucideFileText aria-hidden="true"></svg></span>
+        <div class="document-label">
+          <h1 id="document-title">{{ title() }}</h1>
+          <p>{{ fileName() }}</p>
+        </div>
+        <span class="document-state" [class.pending]="dirty()">
+          <span class="status-dot"></span>
+          {{ busy() ? 'Procesando…' : dirty() ? 'Cambios pendientes' : ready() ? 'Listo' : 'Sin diagrama' }}
+        </span>
+      </header>
+      <div class="stage">
+        <div class="canvas" #canvas aria-label="Lienzo BPMN" [attr.inert]="busy() ? '' : null"></div>
+        <div class="canvas-tools" aria-label="Herramientas de selección" [hidden]="viewOnly()">
+          <button class="icon-button" type="button" title="Seleccionar" aria-label="Seleccionar"
+            [disabled]="busy() || !ready()" (click)="tool('select')"><svg lucideMousePointer2></svg></button>
+          <button class="icon-button" type="button" title="Desplazar" aria-label="Desplazar"
+            [disabled]="busy() || !ready()" (click)="tool('hand')"><svg lucideHand></svg></button>
+          <button class="icon-button" type="button" title="Selección múltiple" aria-label="Selección múltiple"
+            [disabled]="busy() || !ready()" (click)="tool('lasso')"><svg lucideLassoSelect></svg></button>
+        </div>
+        @if (connectMode(); as mode) {
+          <div class="canvas-hint" role="status">
+            {{ mode.label }} · Selecciona {{ hasSource() ? 'el destino' : 'el origen' }} · Esc para salir
+          </div>
+        }
+        @if (busy()) {
+          <div class="busy-layer"><span class="spinner"></span></div>
+        }
+        @if (draggingFile()) {
+          <div class="drop-layer"><svg lucideUpload></svg> Suelta un archivo BPMN</div>
+        }
+        @if (notice(); as item) {
+          <div class="notice" [class.error]="item.kind === 'error'" [attr.role]="item.kind === 'error' ? 'alert' : 'status'">
+            @if (item.kind === 'error') { <svg lucideTriangleAlert></svg> } @else { <svg lucideCircleCheck></svg> }
+            <div><strong>{{ item.title }}</strong>@if (item.detail) { <p>{{ item.detail }}</p> }</div>
+            <button class="icon-button" type="button" aria-label="Cerrar notificación" (click)="notice.set(undefined)">
+              <svg lucideX></svg>
+            </button>
+          </div>
+        }
+        <div class="zoom-tools" aria-label="Zoom">
+          <button class="icon-button" type="button" aria-label="Alejar" [disabled]="busy() || !ready()"
+            (click)="changeZoom(1 / 1.2)"><svg lucideMinus></svg></button>
+          <span class="zoom-value">{{ zoom() }} %</span>
+          <button class="icon-button" type="button" aria-label="Acercar" [disabled]="busy() || !ready()"
+            (click)="changeZoom(1.2)"><svg lucidePlus></svg></button>
+          <span class="zoom-divider"></span>
+          <button class="icon-button" type="button" title="Ajustar al lienzo" aria-label="Ajustar al lienzo"
+            [disabled]="busy() || !ready()" (click)="fit()"><svg lucideMaximize></svg></button>
+        </div>
+      </div>
+      <footer class="metrics" aria-label="Estadísticas del documento">
+        @for (metric of metrics(); track metric.label) {
+          <span class="metric"><strong>{{ metric.value }}</strong> {{ metric.label }}</span>
+        }
+      </footer>
+    </section>
+
+    <aside class="inspector pane" aria-label="Inspector del proceso" [hidden]="viewOnly()"
+      [attr.inert]="busy() || viewOnly() ? '' : null">
+      <nav class="inspector-nav" aria-label="Secciones del inspector">
+        <button type="button" [class.current]="panel() === 'properties'"
+          [attr.aria-pressed]="panel() === 'properties'" (click)="panel.set('properties')">
+          <svg lucideSlidersHorizontal></svg> Propiedades
+        </button>
+        <button type="button" [class.current]="panel() === 'tools'"
+          [attr.aria-pressed]="panel() === 'tools'" (click)="panel.set('tools')">
+          <svg lucideWandSparkles></svg> Reglas
+        </button>
+      </nav>
+      <div class="inspector-content">
+        @if (!viewOnly() && panel() === 'properties') {
+          @for (target of associationTargets(); track target.id) {
+            <app-automation-association [attr.data-associated-element]="target.id" [associatedId]="target.automationId"
+              (associationChange)="changeAssociation($event)" />
+          }
+        }
+        <div class="properties" #properties [hidden]="panel() !== 'properties'"></div>
+        @if (panel() === 'tools') {
+          <section class="inspector-section">
+            <h2>Herramientas de proceso</h2>
+            @if (activity(); as item) {
+              <dl class="details">
+                <dt>Nombre</dt><dd>{{ item.name || 'Sin nombre' }}</dd>
+                <dt>Tipo</dt><dd><code>{{ item.type }}</code></dd>
+                <dt>ID</dt><dd><code>{{ item.id }}</code></dd>
+              </dl>
+              <div class="rule-card">
+                <h3>Marcar como revisada</h3>
+                <p>Añade el prefijo <code>[REVISADO]</code> al nombre de la actividad.</p>
+                <button class="action primary" type="button" [disabled]="item.name?.startsWith('[REVISADO]')"
+                  (click)="reviewActivity()">Aplicar regla</button>
+              </div>
+            } @else {
+              <p>Selecciona una actividad del diagrama para aplicarle una regla.</p>
+            }
+          </section>
+        }
+        @if (panel() === 'validation') {
+          <section class="inspector-section">
+            <h2>Comprobación del diagrama</h2>
+            <p>Revisión básica de IDs, referencias y presencia de BPMN DI. La validación integral del estándar queda fuera de esta revisión.</p>
+            @if (validation(); as results) {
+              @if (!results.length) {
+                <div class="check-message"><svg lucideCircleCheck></svg> Referencias comprobadas</div>
+              } @else {
+                <ul>@for (result of results; track $index) { <li>{{ result }}</li> }</ul>
+              }
+            }
+            <h3>Advertencias de importación ({{ warnings().length }})</h3>
+            @if (warnings().length) {
+              <ul>@for (warning of warnings(); track $index) { <li>{{ warning }}</li> }</ul>
+            } @else {
+              <p>Sin advertencias del modelador.</p>
+            }
+          </section>
+        }
+      </div>
+      <button class="inspector-status" type="button" (click)="panel.set('validation')">
+        @if (warnings().length) { <svg lucideTriangleAlert></svg> } @else { <svg lucideCircleCheck></svg> }
+        {{ warnings().length }} advertencias de importación
+      </button>
+    </aside>
+    @if (viewOnly()) {
+      <aside class="pane" aria-label="Automatizaciones del proceso">
+        <div class="pane-heading">
+          <h2>Automatizaciones del proceso</h2>
+          @if (associatedFigures().length) {
+            <p>Consulta una ficha desde la lista o pulsa una figura marcada.</p>
+          } @else {
+            <p>Este diagrama todavía no tiene automatizaciones asociadas.</p>
+          }
+        </div>
+        @if (associatedFigures().length) {
+          <ul class="view-associations">
+            @for (figure of associatedFigures(); track figure.id) {
+              <li>
+                <button #figureButton type="button" (click)="showAutomation(figure.automationId, figureButton)">
+                  <svg lucideZap aria-hidden="true"></svg>
+                  <span><strong>{{ figure.name }}</strong><code>{{ figure.automationId }}</code></span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </aside>
+    }
+  </main>
+  <app-automation-details />
+  @if (showHelp()) {
+    <aside class="help-panel" aria-label="Ayuda del modelador">
+      <h2>Ayuda del modelador</h2>
+      @if (viewOnly()) {
+        <p>Arrastra el fondo para desplazarte y usa el control de zoom. Pulsa una figura marcada o una entrada de la lista para consultar su ficha.</p>
+      } @else {
+        <p>Importa un archivo <strong>.bpmn</strong> desde la barra o arrástralo al editor.</p>
+        <p>Haz doble clic en una figura para editar su nombre. Usa Mayús y clic o el lazo para seleccionar varias figuras.</p>
+        <p>Selecciona una actividad, evento, compuerta o referencia de datos para asociar una automatización desde Propiedades.</p>
+      }
+    </aside>
+  }
+</div>

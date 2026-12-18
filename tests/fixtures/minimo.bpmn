@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+ xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+ xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+ xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+ xmlns:demo="urn:automationhub:fixture"
+ id="Definitions_Fixture" targetNamespace="urn:automationhub:fixture">
+  <bpmn:process id="Process_Fixture" isExecutable="false">
+    <bpmn:extensionElements><demo:marker version="1">Sintético</demo:marker></bpmn:extensionElements>
+    <bpmn:startEvent id="Start_Fixture"><bpmn:outgoing>Flow_Fixture</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:task id="Task_Fixture" name="Tarea de prueba"><bpmn:incoming>Flow_Fixture</bpmn:incoming></bpmn:task>
+    <bpmn:sequenceFlow id="Flow_Fixture" sourceRef="Start_Fixture" targetRef="Task_Fixture" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Fixture">
+    <bpmndi:BPMNPlane id="Plane_Fixture" bpmnElement="Process_Fixture">
+      <bpmndi:BPMNShape id="Start_Fixture_di" bpmnElement="Start_Fixture">
+        <dc:Bounds x="100" y="100" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Fixture_di" bpmnElement="Task_Fixture">
+        <dc:Bounds x="200" y="78" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Fixture_di" bpmnElement="Flow_Fixture">
+        <di:waypoint x="136" y="118" /><di:waypoint x="200" y="118" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

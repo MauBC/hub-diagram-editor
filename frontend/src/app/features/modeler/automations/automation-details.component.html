@@ -1,0 +1,54 @@
+<dialog #dialog aria-labelledby="automation-title" (close)="closed()">
+  <div class="dialog-header">
+    <span class="emblem"><svg lucideZap aria-hidden="true"></svg></span>
+    <div class="identity">
+      <p class="eyebrow">Catálogo de demostración</p>
+      <h2 id="automation-title">{{ item()?.name || 'Automatización' }}</h2>
+      <p class="identifier"><code>{{ automationId() }}</code>
+        @if (item(); as automation) { <span>Versión {{ automation.version }}</span> }
+      </p>
+    </div>
+    <button class="dismiss" type="button" aria-label="Cerrar ficha" autofocus (click)="close()"><svg lucideX aria-hidden="true"></svg></button>
+  </div>
+  @if (item(); as automation) {
+    <div class="dialog-body">
+      <div class="overview">
+        <span class="status" [class.status-review]="automation.status === 'En revisión'"
+          [class.status-pilot]="automation.status === 'Piloto'">{{ automation.status }}</span>
+        <span>{{ automation.category }}</span>
+        <time [attr.datetime]="automation.updatedOn">Actualizada el {{ automation.updatedOn }}</time>
+      </div>
+      <section>
+        <h3>Descripción</h3>
+        <p>{{ automation.description }}</p>
+      </section>
+      <section>
+        <h3>Detalles técnicos</h3>
+        <p class="technology">{{ automation.technology }}</p>
+      </section>
+      <section>
+        <h3>Responsables</h3>
+        <div class="owners">
+          <div><span>Responsable funcional</span><strong>{{ automation.functionalOwner }}</strong></div>
+          <div><span>Responsable técnico</span><strong>{{ automation.technicalOwner }}</strong></div>
+        </div>
+        <p class="area"><svg lucideBuilding2 aria-hidden="true"></svg> Área responsable · {{ automation.area }}</p>
+      </section>
+      <section>
+        <h3>Documentos asociados</h3>
+        <ul>
+          @for (doc of automation.documents; track doc.title) {
+            <li><svg lucideBookOpen aria-hidden="true"></svg><span>{{ doc.title }}</span><small>{{ doc.kind }}</small></li>
+          }
+        </ul>
+      </section>
+    </div>
+  } @else {
+    <div class="dialog-body" role="status">
+      @if (loading()) { <p>Consultando el catálogo…</p> }
+      @else if (failed()) { <p>El catálogo no está disponible.</p> }
+      @else { <p>El catálogo no contiene una ficha para este código.</p> }
+    </div>
+  }
+  <footer><button type="button" (click)="close()">Cerrar</button></footer>
+</dialog>
